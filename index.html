@@ -2826,7 +2826,20 @@
     overlay.classList.add('show'); overlay.setAttribute('aria-hidden','false');
   }
   function closeOffer(){ overlay.classList.remove('show'); overlay.setAttribute('aria-hidden','true'); }
-  setTimeout(openOffer, 1500);
+  var offerStart = Date.now();
+  var offerShown = false;
+  function tryOpenOffer(){
+    if (offerShown) return;
+    if (Date.now() - offerStart < 20000) return; // let the page breathe for 20 seconds first
+    var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    if (maxScroll > 0 && window.scrollY < maxScroll * 0.35) return; // only after the visitor has scrolled
+    var el = document.activeElement;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return; // never interrupt a form
+    offerShown = true;
+    openOffer();
+  }
+  window.addEventListener('scroll', tryOpenOffer, { passive: true });
+  setInterval(tryOpenOffer, 3000);
   document.getElementById('offer-close').addEventListener('click', closeOffer);
   document.getElementById('offer-skip').addEventListener('click', closeOffer);
   document.getElementById('offer-cta').addEventListener('click', closeOffer);
