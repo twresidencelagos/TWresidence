@@ -776,7 +776,7 @@
   .cal-cell.selected .cal-cell-price, .cal-cell.in-range .cal-cell-price{color:inherit;opacity:0.85;}
   .cal-cell:hover:not(.booked):not(.past):not(.empty){background:var(--blush);}
   .cal-cell.past{color:#CBB99B;cursor:not-allowed;}
-  .cal-cell.booked{color:#C4A090;cursor:not-allowed;}
+  .cal-cell.booked{background:#E7C9BC;color:#8A5A44;cursor:not-allowed;}
   .cal-cell.booked .cal-cell-day{text-decoration:line-through;}
   .cal-cell.selected{background:var(--wine);color:#fff;font-weight:600;}
   .cal-cell.in-range{background:var(--blush);border-radius:0;}
@@ -1818,8 +1818,8 @@
       const isInRange = selectedCheckin && selectedCheckout && dateStr > selectedCheckin && dateStr < selectedCheckout;
 
       let cls = 'cal-cell';
-      if (isPast) cls += ' past';
-      else if (isBooked) cls += ' booked';
+      if (isBooked) cls += ' booked';
+      else if (isPast) cls += ' past';
       else if (isSelected) cls += ' selected';
       else if (isInRange) cls += ' in-range';
 
@@ -1827,7 +1827,7 @@
       // selectDate() below rejects the pick with a message rather than the calendar
       // pre-emptively greying out entire future months.
       const clickable = !isPast && !isBooked;
-      const priceLabel = isPast ? '' : `<div class="cal-cell-price">${fmtShort(getPriceForDate(dateStr))}</div>`;
+      const priceLabel = (isPast || isBooked) ? '' : `<div class="cal-cell-price">${fmtShort(getPriceForDate(dateStr))}</div>`;
       html += `<div class="${cls}" ${clickable ? `onclick="selectDate('${dateStr}')"` : ''}><div class="cal-cell-day">${d}</div>${priceLabel}</div>`;
     }
 
