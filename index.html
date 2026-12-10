@@ -1818,7 +1818,7 @@
       const isInRange = selectedCheckin && selectedCheckout && dateStr > selectedCheckin && dateStr < selectedCheckout;
 
       let cls = 'cal-cell';
-      if (isBooked) cls += ' booked';
+if (isBooked && dateObj >= today) cls += ' booked';
       else if (isPast) cls += ' past';
       else if (isSelected) cls += ' selected';
       else if (isInRange) cls += ' in-range';
