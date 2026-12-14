@@ -158,7 +158,7 @@
       "name": "What is the maximum length of stay at T.W Residence?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The maximum stay is 30 nights per booking. For anything longer, please contact us directly to discuss."
+        "text": "The minimum stay is 2 nights and the maximum stay is 30 nights per booking. For anything longer, please contact us directly to discuss."
       }
     },
     {
@@ -1109,8 +1109,8 @@
         <p>Bookings must be made at least 24 hours before check-in, so the apartment can be properly prepared.</p>
       </details>
       <details class="faq-item">
-        <summary>What is the maximum length of stay?</summary>
-        <p>The maximum stay is 30 nights per booking. For anything longer, please contact us directly to discuss.</p>
+        <summary>What is the minimum and maximum length of stay?</summary>
+        <p>The minimum stay is 2 nights and the maximum stay is 30 nights per booking. For anything longer, please contact us directly to discuss.</p>
       </details>
       <details class="faq-item">
         <summary>What is your cancellation policy?</summary>
@@ -1164,6 +1164,7 @@
         <div class="terms-group-list">
           <div>Check-in: 3:00 PM · Check-out: 10:00 AM</div>
           <div>Bookings must be made at least 24 hours before check-in</div>
+          <div>Minimum stay: 2 nights</div>
           <div>Maximum stay: 30 nights</div>
         </div>
       </div>
@@ -1599,7 +1600,7 @@
     if (!checkIn || !checkOut) return null;
     const start = new Date(checkIn), end = new Date(checkOut);
     const nights = Math.round((end - start) / 86400000);
-    if (nights <= 0) return null;
+    if (nights < MIN_NIGHTS) return null;
     if (nights > MAX_NIGHTS) return null;
     let total = 0;
     const nightPrices = [];
@@ -1774,6 +1775,8 @@
   // Maximum stay length, in nights — kept well under what would risk a guest
   // being treated as a sitting tenant under Nigerian tenancy law. Hard-blocked
   // on the calendar, not just stated as policy.
+  // Minimum stay length, in nights (owner ruling 14 Dec 2026: no 1-night bookings).
+  const MIN_NIGHTS = 2;
   const MAX_NIGHTS = 30;
 
   function renderCalendar(){
@@ -1833,8 +1836,8 @@ if (isBooked && dateObj >= today) cls += ' booked';
         <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#E7C9BC"></div>Unavailable</div>
         <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--wine)"></div>Selected</div>
       </div>
-      ${mode === 'checkin' ? `<div style="text-align:center;font-size:11.5px;color:var(--ink-soft);margin-top:8px;">Same-day check-in isn’t available.</div>` : ''}
-      ${mode === 'checkout' ? `<div style="text-align:center;font-size:11.5px;color:var(--ink-soft);margin-top:8px;">Maximum stay: ${MAX_NIGHTS} nights.</div>` : ''}
+      ${mode === 'checkin' ? `<div style="text-align:center;font-size:11.5px;color:var(--ink-soft);margin-top:8px;">Same-day check-in isn’t available. Minimum stay: ${MIN_NIGHTS} nights.</div>` : ''}
+      ${mode === 'checkout' ? `<div style="text-align:center;font-size:11.5px;color:var(--ink-soft);margin-top:8px;">Minimum stay: ${MIN_NIGHTS} nights. Maximum stay: ${MAX_NIGHTS} nights.</div>` : ''}
     </div>`;
 
     document.getElementById('stay-calendar').innerHTML = html;
@@ -1872,6 +1875,10 @@ if (isBooked && dateObj >= today) cls += ' booked';
       }
       {
         const nightsPicked = Math.round((new Date(dateStr) - new Date(selectedCheckin)) / 86400000);
+        if (nightsPicked < MIN_NIGHTS){
+          alert('Minimum stay is 2 nights. Please choose a check-out date at least 2 nights after check-in.');
+          return;
+        }
         if (nightsPicked > MAX_NIGHTS){
           alert('The maximum stay is ' + MAX_NIGHTS + ' nights. Please choose a closer check-out date.');
           return;
@@ -2585,6 +2592,11 @@ if (isBooked && dateObj >= today) cls += ' booked';
       document.querySelectorAll('.stay-summary-item').forEach(el => el.classList.add('invalid'));
       firstInvalidEl = firstInvalidEl || document.getElementById('stay-calendar');
       hasError = true;
+    }
+    if (selectedCheckin && selectedCheckout && Math.round((new Date(selectedCheckout) - new Date(selectedCheckin)) / 86400000) < MIN_NIGHTS){
+      alert('Minimum stay is 2 nights. Please choose a check-out date at least 2 nights after check-in.');
+      document.getElementById('stay-calendar').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
     }
     if (hasError){
       alert('Please fill in the fields highlighted in red.');
