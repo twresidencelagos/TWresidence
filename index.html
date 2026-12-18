@@ -1750,7 +1750,7 @@
   }
 
   function onApartmentChange(){
-    if (selectedCheckin && (isDateBooked(selectedCheckin) || (selectedCheckout && rangeHasBookedNight(selectedCheckin, selectedCheckout)))){
+    if (selectedCheckin && (isDateBooked(selectedCheckin) || (selectedCheckout && rangeHasBookedNight(selectedCheckin, selectedCheckout)) || (selectedCheckout === '2027-01-01' && selectedUnit() === 1))){
       selectedCheckin = null; selectedCheckout = null;
       document.getElementById('pill-checkin-value').textContent = 'Not selected';
       document.getElementById('pill-checkin-value').classList.add('placeholder');
@@ -1813,11 +1813,14 @@
       const dateObj = new Date(year, month, d);
       const isPast = dateObj < minSelectable;
       const isBooked = isDateBooked(dateStr);
+      // One-off owner override, 18 Dec 2026: Unit 2, 1 Jan 2027 is an Airbnb
+      // preparation block before Rayo check-in on 2 Jan. Allow it as checkout only.
+      const isCheckoutOverride = mode === 'checkout' && dateStr === '2027-01-01' && selectedUnit() !== 1 && selectedCheckin && selectedCheckin < dateStr && !rangeHasBookedNight(selectedCheckin, dateStr);
       const isSelected = dateStr === selectedCheckin || dateStr === selectedCheckout;
       const isInRange = selectedCheckin && selectedCheckout && dateStr > selectedCheckin && dateStr < selectedCheckout;
 
       let cls = 'cal-cell';
-if (isBooked && dateObj >= today) cls += ' booked';
+if (isBooked && !isCheckoutOverride && dateObj >= today) cls += ' booked';
       else if (isPast) cls += ' past';
       else if (isSelected) cls += ' selected';
       else if (isInRange) cls += ' in-range';
@@ -1825,7 +1828,7 @@ if (isBooked && dateObj >= today) cls += ' booked';
       // Dates beyond the 30-night max stay stay visible and clickable while browsing —
       // selectDate() below rejects the pick with a message rather than the calendar
       // pre-emptively greying out entire future months.
-      const clickable = !isPast && !isBooked;
+      const clickable = !isPast && (!isBooked || isCheckoutOverride);
       const priceLabel = (isPast || isBooked) ? '' : `<div class="cal-cell-price">${fmtShort(getPriceForDate(dateStr))}</div>`;
       html += `<div class="${cls}" ${clickable ? `onclick="selectDate('${dateStr}')"` : ''}><div class="cal-cell-day">${d}</div>${priceLabel}</div>`;
     }
