@@ -1750,7 +1750,7 @@
   }
 
   function onApartmentChange(){
-    if (selectedCheckin && (isDateBooked(selectedCheckin) || (selectedCheckout && rangeHasBookedNight(selectedCheckin, selectedCheckout)) || (selectedCheckout === '2027-01-01' && selectedUnit() === 1))){
+    if (selectedCheckin && (selectedCheckin === '2027-01-01' || isDateBooked(selectedCheckin) || (selectedCheckout && rangeHasBookedNight(selectedCheckin, selectedCheckout)) || (selectedCheckout === '2027-01-01' && selectedUnit() === 1))){
       selectedCheckin = null; selectedCheckout = null;
       document.getElementById('pill-checkin-value').textContent = 'Not selected';
       document.getElementById('pill-checkin-value').classList.add('placeholder');
@@ -1812,9 +1812,11 @@
       const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
       const dateObj = new Date(year, month, d);
       const isPast = dateObj < minSelectable;
-      const isBooked = isDateBooked(dateStr);
       // One-off owner override, 18 Dec 2026: Unit 2, 1 Jan 2027 is an Airbnb
-      // preparation block before Rayo check-in on 2 Jan. Allow it as checkout only.
+      // preparation block before Rayo check-in on 2 Jan. Allow it as checkout only,
+      // never as check-in (Unit 1 is also occupied that day), even if the
+      // calendar feed does not list 1 Jan itself as a booked night.
+      const isBooked = isDateBooked(dateStr) || (dateStr === '2027-01-01' && (mode === 'checkin' || selectedUnit() === 1 || !selectedCheckin || selectedCheckin >= dateStr));
       const isCheckoutOverride = mode === 'checkout' && dateStr === '2027-01-01' && selectedUnit() !== 1 && selectedCheckin && selectedCheckin < dateStr && !rangeHasBookedNight(selectedCheckin, dateStr);
       const isSelected = dateStr === selectedCheckin || dateStr === selectedCheckout;
       const isInRange = selectedCheckin && selectedCheckout && dateStr > selectedCheckin && dateStr < selectedCheckout;
@@ -1865,6 +1867,8 @@ if (isBooked && !isCheckoutOverride && dateObj >= today) cls += ' booked';
   }
 
   function selectDate(dateStr){
+    // 1 Jan 2027 is checkout only, never a check-in date (see renderCalendar).
+    if (dateStr === '2027-01-01' && (!selectedCheckin || selectedCheckout || dateStr <= selectedCheckin)) return;
     const mode = getMode();
     const dayOfWeek = new Date(dateStr + 'T00:00:00').getDay();
 
